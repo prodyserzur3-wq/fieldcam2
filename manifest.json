@@ -1,0 +1,11 @@
+{
+  "name": "FieldCam PRO",
+  "short_name": "FieldCam",
+  "description": "Angular GPS Camera — cámara científica con GPS, acimut y cabeceo",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d1117",
+  "theme_color": "#f0b429",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

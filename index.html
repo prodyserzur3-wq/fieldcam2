@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>FieldCam Pro</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+:root{
+  --bg:#0d1117;--panel:#161b22;--card:#1c2128;--border:#30363d;
+  --accent:#f0b429;--accent2:#58a6ff;--red:#f85149;--green:#3fb950;
+  --text:#e6edf3;--muted:#7d8590;--dim:#484f58;
+  --mono:'Share Tech Mono',monospace;--sans:'Rajdhani',sans-serif;
+  --glow-y:0 0 12px rgba(240,180,41,.35);
+  --glow-b:0 0 12px rgba(88,166,255,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);display:flex;flex-direction:column;height:100dvh}
+
+/* ── GUIDE / PERM SCREENS ── */
+.overlay-screen{position:fixed;inset:0;background:var(--bg);z-index:600;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:24px 18px 40px}
+.overlay-screen.hidden{display:none}
+.ov-logo{font-family:var(--sans);font-weight:700;font-size:2rem;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:2px;margin-top:8px}
+.ov-sub{font-family:var(--mono);font-size:.65rem;color:var(--muted);letter-spacing:2px;margin-bottom:24px}
+.warn-card{width:100%;max-width:420px;background:rgba(248,81,73,.07);border:1px solid rgba(248,81,73,.3);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:.75rem;line-height:1.6;color:#ffa198}
+.warn-card strong{color:var(--red);display:block;margin-bottom:3px;font-size:.8rem;font-family:var(--sans);font-weight:700}
+.warn-card code{background:rgba(248,81,73,.15);padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:.7rem}
+.info-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px}
+.info-title{font-family:var(--mono);font-size:.6rem;letter-spacing:2px;color:var(--accent);margin-bottom:14px;text-transform:uppercase}
+.step{display:flex;gap:12px;margin-bottom:13px;align-items:flex-start}
+.step:last-child{margin-bottom:0}
+.sn{min-width:24px;height:24px;border-radius:4px;background:var(--accent);color:#000;font-weight:700;font-size:.68rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--mono)}
+.st{font-size:.75rem;line-height:1.55;color:var(--text)}
+.st strong{color:var(--accent2)}
+.st code{background:rgba(88,166,255,.12);border:1px solid rgba(88,166,255,.2);padding:1px 5px;border-radius:3px;font-family:var(--mono);font-size:.68rem;color:var(--accent2);word-break:break-all}
+.btn-primary{width:100%;max-width:420px;padding:14px;border-radius:8px;border:none;background:var(--accent);color:#000;font-family:var(--sans);font-weight:700;font-size:.95rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin-bottom:10px;transition:opacity .2s,transform .15s;box-shadow:var(--glow-y)}
+.btn-primary:active{opacity:.85;transform:scale(.98)}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.btn-ghost{width:100%;max-width:420px;padding:12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:var(--sans);font-size:.82rem;cursor:pointer;letter-spacing:.5px}
+
+/* ── HEADER ── */
+header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:10}
+.app-title{font-family:var(--sans);font-weight:700;font-size:1.1rem;letter-spacing:3px;color:var(--accent);text-transform:uppercase}
+.app-title span{color:var(--muted);font-weight:400;font-size:.65rem;letter-spacing:1px;margin-left:6px;vertical-align:middle}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.gps-pill{display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:4px;border:1px solid var(--border);background:var(--card);font-family:var(--mono);font-size:.58rem;color:var(--muted);transition:all .3s}
+.gps-pill.on{color:var(--green);border-color:rgba(63,185,80,.4);background:rgba(63,185,80,.06)}
+.gps-pill.err{color:var(--red);border-color:rgba(248,81,73,.4);background:rgba(248,81,73,.06)}
+.gps-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.gps-pill.on .gps-dot{background:var(--green);animation:blink 1.4s infinite}
+.gps-pill.err .gps-dot{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.btn-close-app{width:28px;height:28px;border-radius:4px;border:1px solid rgba(248,81,73,.35);background:rgba(248,81,73,.08);color:var(--red);font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.btn-close-app:active{opacity:.7}
+
+/* ── VIEWFINDER ── */
+.vf-wrap{position:relative;flex:1;background:#000;overflow:hidden;min-height:0}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+.vf-overlay{position:absolute;inset:0;pointer-events:none}
+
+/* Corner brackets */
+.vf-corner{position:absolute;width:22px;height:22px;border-color:var(--accent);border-style:solid;opacity:.7}
+.vf-corner.tl{top:12px;left:12px;border-width:2px 0 0 2px}
+.vf-corner.tr{top:12px;right:12px;border-width:2px 2px 0 0}
+.vf-corner.bl{bottom:12px;left:12px;border-width:0 0 2px 2px}
+.vf-corner.br{bottom:12px;right:12px;border-width:0 2px 2px 0}
+
+/* Center crosshair */
+.vf-cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:24px;height:24px}
+.vf-cross::before,.vf-cross::after{content:'';position:absolute;background:rgba(240,180,41,.5)}
+.vf-cross::before{width:100%;height:1px;top:50%;transform:translateY(-50%)}
+.vf-cross::after{width:1px;height:100%;left:50%;transform:translateX(-50%)}
+
+/* Horizon line */
+.horizon-wrap{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);pointer-events:none}
+.horizon-line{position:absolute;left:50%;top:0;transform:translateX(-50%);width:60%;height:1px;background:rgba(88,166,255,.5);transition:top .1s}
+.horizon-tick{position:absolute;left:50%;transform:translateX(-50%);top:-3px;width:2px;height:6px;background:rgba(88,166,255,.7)}
+.horizon-angle{position:absolute;left:50%;transform:translateX(-50%);top:4px;font-family:var(--mono);font-size:.5rem;color:rgba(88,166,255,.9);white-space:nowrap}
+
+/* Compass rose — top left */
+.compass-wrap{position:absolute;top:12px;left:12px;width:72px;height:72px}
+.compass-svg{width:72px;height:72px;filter:drop-shadow(0 0 5px rgba(240,180,41,.25))}
+#compassRose{transform-origin:36px 36px;transition:transform .2s ease-out}
+
+/* Pitch arc — right side */
+.pitch-wrap{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:28px;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.pitch-bar{width:2px;height:100%;background:rgba(88,166,255,.12);border-radius:2px;position:relative;overflow:visible}
+.pitch-fill{position:absolute;bottom:50%;left:0;width:2px;background:var(--accent2);transition:height .1s;border-radius:2px}
+.pitch-zero{position:absolute;top:50%;left:-3px;width:8px;height:1px;background:rgba(88,166,255,.5)}
+.pitch-val{font-family:var(--mono);font-size:.48rem;color:var(--accent2);margin-top:4px;white-space:nowrap}
+
+/* Data HUD — bottom of viewfinder */
+.data-hud{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(13,17,23,.55));padding:14px 8px 5px;display:flex;gap:4px;flex-wrap:wrap}
+.hud-chip{font-family:var(--mono);font-size:.42rem;color:rgba(230,237,243,.8);background:rgba(13,17,23,.4);padding:1px 4px;border-radius:2px;border-left:1.5px solid var(--accent);white-space:nowrap}
+.hud-chip.blue{border-left-color:var(--accent2)}
+.hud-chip.green{border-left-color:var(--green)}
+.hud-chip.dim{border-left-color:var(--dim);color:var(--muted)}
+
+/* Scan line */
+.scanline{position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.2;animation:scan 4s linear infinite}
+@keyframes scan{0%{top:0;opacity:.2}90%{opacity:.2}100%{top:100%;opacity:0}}
+
+/* Camera error */
+.cam-err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--panel);padding:24px;text-align:center}
+.cam-err .ei{font-size:2.5rem}
+.cam-err .et{font-size:.9rem;font-weight:700;color:var(--red);font-family:var(--sans)}
+.cam-err .em{font-size:.72rem;color:var(--muted);line-height:1.5;max-width:260px}
+.btn-retry{padding:8px 20px;border-radius:6px;border:1px solid var(--accent);background:rgba(240,180,41,.08);color:var(--accent);font-family:var(--sans);font-weight:600;font-size:.78rem;cursor:pointer;letter-spacing:.5px}
+
+/* ── CONTROLS BAR ── */
+.controls{background:var(--panel);border-top:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.btn-flip{width:44px;height:44px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.btn-flip:active{transform:scale(.9)}
+.btn-shutter{width:66px;height:66px;border-radius:50%;border:3px solid var(--accent);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:var(--glow-y);transition:all .2s;position:relative}
+.btn-shutter::after{content:'';width:50px;height:50px;border-radius:50%;background:var(--accent);transition:all .15s}
+.btn-shutter:active{transform:scale(.93)}
+.btn-shutter:active::after{width:44px;height:44px}
+.btn-shutter:disabled{opacity:.25;cursor:not-allowed}
+.stamp-toggle{display:flex;flex-direction:column;align-items:center;gap:3px}
+.stamp-toggle label{font-family:var(--mono);font-size:.5rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.toggle-sw{width:36px;height:18px;border-radius:9px;background:var(--border);position:relative;cursor:pointer;transition:background .2s}
+.toggle-sw.on{background:var(--accent)}
+.toggle-sw::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .2s}
+.toggle-sw.on::after{left:20px}
+
+/* ── NOTE BAR ── */
+.note-bar{background:var(--card);border-top:1px solid var(--border);padding:6px 12px;display:flex;gap:8px;align-items:center;flex-shrink:0}
+.note-input{flex:1;background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:.72rem;outline:none;padding:4px 0}
+.note-input::placeholder{color:var(--dim)}
+.note-clear{background:none;border:none;color:var(--dim);font-size:.9rem;cursor:pointer;padding:4px}
+
+/* ── GALLERY STRIP ── */
+.gallery-strip{background:var(--panel);border-top:1px solid var(--border);padding:8px 12px;display:flex;gap:8px;overflow-x:auto;flex-shrink:0;min-height:76px;scrollbar-width:none}
+.gallery-strip::-webkit-scrollbar{display:none}
+.strip-empty{font-family:var(--mono);font-size:.6rem;color:var(--dim);display:flex;align-items:center;width:100%}
+.thumb{width:60px;height:60px;border-radius:6px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;cursor:pointer;position:relative;transition:all .2s}
+.thumb:active{transform:scale(.93)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb-badge{position:absolute;bottom:0;left:0;right:0;background:rgba(13,17,23,.8);font-family:var(--mono);font-size:.32rem;color:var(--accent);padding:2px 3px;text-align:center;line-height:1.3}
+
+/* ── MODAL ── */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:200;display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding:14px;overflow-y:auto;backdrop-filter:blur(6px)}
+.modal.open{display:flex}
+.modal-img-wrap{width:100%;max-width:480px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;position:relative}
+.modal-img-wrap img{width:100%;display:block}
+.modal-data{width:100%;max-width:480px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.df{display:flex;flex-direction:column;gap:2px}
+.dl{font-family:var(--mono);font-size:.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.dv{font-family:var(--mono);font-size:.7rem;color:var(--accent)}
+.dv.blue{color:var(--accent2)}
+.df.full{grid-column:1/-1}
+.dv.nota{color:var(--text);font-family:var(--sans);font-size:.78rem;line-height:1.4}
+.modal-actions{display:flex;gap:8px;margin-top:10px;width:100%;max-width:480px;padding-bottom:16px}
+.ma-btn{flex:1;padding:9px 6px;border-radius:7px;font-family:var(--sans);font-weight:600;font-size:.72rem;letter-spacing:.5px;cursor:pointer;transition:opacity .2s;text-transform:uppercase}
+.ma-btn:active{opacity:.7}
+.ma-save{border:none;background:var(--accent);color:#000}
+.ma-share{border:1px solid rgba(88,166,255,.4);background:rgba(88,166,255,.08);color:var(--accent2)}
+.ma-del{border:1px solid rgba(248,81,73,.35);background:rgba(248,81,73,.07);color:var(--red)}
+.ma-close{border:1px solid var(--border);background:var(--card);color:var(--muted)}
+
+/* Flash / Toast */
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:999}
+.flash.go{animation:fl .25s ease-out}
+@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--card);border:1px solid var(--border);padding:7px 16px;border-radius:5px;font-family:var(--mono);font-size:.68rem;color:var(--text);opacity:0;transition:all .3s;z-index:300;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- ══ GUIDE ══ -->
+<div class="overlay-screen" id="guideScreen">
+  <div class="ov-logo">FieldCam</div>
+  <div class="ov-sub">Angular GPS Camera · Pro</div>
+  <div class="warn-card">
+    <strong>⚠ Requiere HTTPS</strong>
+    Chrome y Safari bloquean cámara, GPS y sensores de orientación en archivos locales (<code>file://</code>) o desde el navegador interno de WhatsApp. Sube los archivos a un servidor HTTPS.
+  </div>
+  <div class="info-card">
+    <div class="info-title">⚡ Netlify Drop — sin cuenta, 2 min</div>
+    <div class="step"><div class="sn">1</div><div class="st">Ve a <strong>netlify.com/drop</strong> en tu computadora.</div></div>
+    <div class="step"><div class="sn">2</div><div class="st">Arrastra la carpeta <code>geosnap</code> completa (con los 3 archivos).</div></div>
+    <div class="step"><div class="sn">3</div><div class="st">Copia el enlace <code>https://xxx.netlify.app</code> y ábrelo en Chrome. 🎉</div></div>
+  </div>
+  <div class="info-card">
+    <div class="info-title">📋 GitHub Pages — permanente y gratis</div>
+    <div class="step"><div class="sn">1</div><div class="st">Crea repo <code>fieldcam</code> en <strong>github.com</strong> → sube los 3 archivos.</div></div>
+    <div class="step"><div class="sn">2</div><div class="st"><strong>Settings → Pages → Branch: main → Save.</strong></div></div>
+    <div class="step"><div class="sn">3</div><div class="st">Enlace: <code>https://tu-usuario.github.io/fieldcam</code></div></div>
+  </div>
+  <button class="btn-primary" id="btnYaHttps">✓ Ya estoy en HTTPS — Abrir</button>
+  <button class="btn-ghost" id="btnSkip">Intentar de todas formas</button>
+</div>
+
+<!-- ══ PERMISOS ══ -->
+<div class="overlay-screen hidden" id="permScreen">
+  <div class="ov-logo">FieldCam</div>
+  <div class="ov-sub">Angular GPS Camera · Pro</div>
+  <div class="info-card">
+    <div class="info-title">Permisos requeridos</div>
+    <div class="step"><div class="sn">📷</div><div class="st"><strong>Cámara</strong> — Para capturar fotos desde tu dispositivo.</div></div>
+    <div class="step"><div class="sn">📍</div><div class="st"><strong>GPS</strong> — Lat, lon, elevación y precisión en tiempo real.</div></div>
+    <div class="step"><div class="sn">🧭</div><div class="st"><strong>Orientación</strong> — Brújula (acimut) y cabeceo del dispositivo.</div></div>
+  </div>
+  <button class="btn-primary" id="btnStart">Permitir y Abrir FieldCam</button>
+</div>
+
+<!-- ══ APP ══ -->
+<div class="flash" id="flash"></div>
+
+<header>
+  <div class="app-title">FieldCam <span>PRO</span></div>
+  <div class="hdr-right">
+    <div class="gps-pill" id="gpsPill"><div class="gps-dot"></div><span id="gpsLbl">GPS…</span></div>
+    <button class="btn-close-app" id="btnCloseApp" title="Cerrar">✕</button>
+  </div>
+</header>
+
+<div class="vf-wrap" id="vfWrap">
+  <video id="video" autoplay playsinline muted></video>
+  <div class="vf-overlay">
+    <div class="vf-corner tl"></div><div class="vf-corner tr"></div>
+    <div class="vf-corner bl"></div><div class="vf-corner br"></div>
+    <div class="vf-cross"></div>
+    <div class="scanline"></div>
+
+    <!-- Brújula real animada -->
+    <div class="compass-wrap">
+      <svg class="compass-svg" viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="36" cy="36" r="34" fill="rgba(13,17,23,0.75)"/>
+        <circle cx="36" cy="36" r="33" fill="none" stroke="rgba(240,180,41,0.45)" stroke-width="1"/>
+        <!-- Tick marks cada 30° fijos -->
+        <g stroke="rgba(240,180,41,0.2)" stroke-width=".8">
+          <line x1="36" y1="4" x2="36" y2="9"/>
+          <line x1="36" y1="63" x2="36" y2="68"/>
+          <line x1="4" y1="36" x2="9" y2="36"/>
+          <line x1="63" y1="36" x2="68" y2="36"/>
+          <!-- 30° marks -->
+          <line x1="53.6" y1="8.2" x2="51.2" y2="12.3"/>
+          <line x1="63.8" y1="22.4" x2="59.7" y2="24.8"/>
+          <line x1="63.8" y1="49.6" x2="59.7" y2="47.2"/>
+          <line x1="53.6" y1="63.8" x2="51.2" y2="59.7"/>
+          <line x1="18.4" y1="8.2" x2="20.8" y2="12.3"/>
+          <line x1="8.2" y1="22.4" x2="12.3" y2="24.8"/>
+          <line x1="8.2" y1="49.6" x2="12.3" y2="47.2"/>
+          <line x1="18.4" y1="63.8" x2="20.8" y2="59.7"/>
+        </g>
+        <!-- Rosa — gira para que N apunte al norte -->
+        <g id="compassRose">
+          <text x="36" y="14.5" text-anchor="middle" fill="#f85149" font-size="8.5" font-family="Rajdhani,sans-serif" font-weight="700">N</text>
+          <text x="36" y="66" text-anchor="middle" fill="rgba(240,180,41,.5)" font-size="7" font-family="Rajdhani,sans-serif">S</text>
+          <text x="62" y="39" text-anchor="middle" fill="rgba(240,180,41,.5)" font-size="7" font-family="Rajdhani,sans-serif">E</text>
+          <text x="10" y="39" text-anchor="middle" fill="rgba(240,180,41,.5)" font-size="7" font-family="Rajdhani,sans-serif">O</text>
+          <!-- Aguja norte -->
+          <polygon points="36,18 33,36 36,39 39,36" fill="#f85149"/>
+          <!-- Aguja sur -->
+          <polygon points="36,54 33,36 36,39 39,36" fill="rgba(240,180,41,.6)"/>
+          <!-- NE SO NO SE -->
+          <polygon points="36,21 34.5,30 36,31.5 37.5,30" fill="rgba(248,81,73,.4)" transform="rotate(45,36,36)"/>
+          <polygon points="36,21 34.5,30 36,31.5 37.5,30" fill="rgba(240,180,41,.25)" transform="rotate(135,36,36)"/>
+          <polygon points="36,21 34.5,30 36,31.5 37.5,30" fill="rgba(240,180,41,.25)" transform="rotate(225,36,36)"/>
+          <polygon points="36,21 34.5,30 36,31.5 37.5,30" fill="rgba(240,180,41,.25)" transform="rotate(315,36,36)"/>
+        </g>
+        <!-- Centro fijo -->
+        <circle cx="36" cy="36" r="3" fill="#e6edf3"/>
+        <circle cx="36" cy="36" r="1.2" fill="#0d1117"/>
+      </svg>
+    </div>
+
+    <!-- Pitch arc lado derecho -->
+    <div class="pitch-wrap">
+      <div class="pitch-bar" id="pitchBar">
+        <div class="pitch-fill" id="pitchFill" style="height:0%"></div>
+        <div class="pitch-zero"></div>
+      </div>
+      <div class="pitch-val" id="pitchVal">0°</div>
+    </div>
+
+    <!-- Horizon line -->
+    <div class="horizon-wrap" id="horizonWrap">
+      <div class="horizon-line" id="horizonLine" style="top:0px">
+        <div class="horizon-tick"></div>
+        <div class="horizon-angle" id="horizonAngle">0.0°</div>
+      </div>
+    </div>
+
+    <!-- Data HUD -->
+    <div class="data-hud">
+      <div class="hud-chip" id="hudLat">Lat: —</div>
+      <div class="hud-chip" id="hudLon">Lon: —</div>
+      <div class="hud-chip" id="hudAlt">Alt: —</div>
+      <div class="hud-chip blue" id="hudAcc">Prec: —</div>
+      <div class="hud-chip blue" id="hudAzi">Az: —</div>
+      <div class="hud-chip blue" id="hudTilt">Cab: —</div>
+      <div class="hud-chip green" id="hudTime">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- Nota -->
+<div class="note-bar">
+  <span style="font-family:var(--mono);font-size:.6rem;color:var(--muted);flex-shrink:0">NOTA:</span>
+  <input class="note-input" id="noteInput" type="text" placeholder="Escribe una nota para la foto…" maxlength="150">
+  <button class="note-clear" id="noteClear">✕</button>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <div class="stamp-toggle">
+    <div class="toggle-sw on" id="stampToggle" title="Mostrar/ocultar estampa"></div>
+    <label>SELLO</label>
+  </div>
+  <button class="btn-shutter" id="btnShutter" disabled></button>
+  <button class="btn-flip" id="btnFlip">🔄</button>
+</div>
+
+<!-- Gallery strip -->
+<div class="gallery-strip" id="galleryStrip">
+  <div class="strip-empty" id="stripEmpty">Sin fotos aún…</div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+  <div class="modal-img-wrap"><img id="mImg" src="" alt=""></div>
+  <div class="modal-data">
+    <div class="df"><div class="dl">Latitud</div><div class="dv" id="dLat">—</div></div>
+    <div class="df"><div class="dl">Longitud</div><div class="dv" id="dLon">—</div></div>
+    <div class="df"><div class="dl">Elevación</div><div class="dv" id="dAlt">—</div></div>
+    <div class="df"><div class="dl">Precisión</div><div class="dv" id="dAcc">—</div></div>
+    <div class="df"><div class="dl">Acimut</div><div class="dv blue" id="dAzi">—</div></div>
+    <div class="df"><div class="dl">Cabeceo</div><div class="dv blue" id="dCab">—</div></div>
+    <div class="df"><div class="dl">T-GPS</div><div class="dv" id="dTgps">—</div></div>
+    <div class="df"><div class="dl">Fecha / Hora</div><div class="dv" id="dDate">—</div></div>
+    <div class="df full"><div class="dl">Nota</div><div class="dv nota" id="dNota">—</div></div>
+  </div>
+  <div class="modal-actions">
+    <button class="ma-btn ma-share" id="btnMShare">↑ Compartir</button>
+    <button class="ma-btn ma-save" id="btnMSave">⬇ Guardar</button>
+    <button class="ma-btn ma-del" id="btnMDel">✕ Borrar</button>
+    <button class="ma-btn ma-close" id="btnMClose">✕</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<canvas id="canvas" style="display:none"></canvas>
+
+<script>
+const $=id=>document.getElementById(id);
+const video=$('video'), canvas=$('canvas'), ctx=canvas.getContext('2d');
+const gpsPill=$('gpsPill'), gpsLbl=$('gpsLbl');
+const btnShutter=$('btnShutter'), btnFlip=$('btnFlip');
+const galleryStrip=$('galleryStrip'), stripEmpty=$('stripEmpty');
+const modal=$('modal'), toast=$('toast');
+const compassRose=$('compassRose');
+const pitchFill=$('pitchFill'), pitchVal=$('pitchVal');
+const horizonLine=$('horizonLine'), horizonAngle=$('horizonAngle');
+const stampToggle=$('stampToggle');
+const noteInput=$('noteInput');
+
+let coords=null, azimuth=null, tilt=null, gpsTime=null;
+let photos=[], selIdx=-1, selPhoto=null;
+let facing='environment', stream=null;
+let stampOn=true;
+
+// ── HTTPS / GUIDE ────────────────────────────────────────────────────────────
+const secure=location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
+if(secure){ $('guideScreen').classList.add('hidden'); $('permScreen').classList.remove('hidden'); }
+$('btnYaHttps').onclick=()=>{ $('guideScreen').classList.add('hidden'); $('permScreen').classList.remove('hidden'); };
+$('btnSkip').onclick=()=>{ $('guideScreen').classList.add('hidden'); $('permScreen').classList.remove('hidden'); };
+
+// ── PERMISOS ─────────────────────────────────────────────────────────────────
+$('btnStart').onclick=async()=>{
+  $('btnStart').textContent='Iniciando…'; $('btnStart').disabled=true;
+  const ok=await startCam();
+  if(ok){ $('permScreen').classList.add('hidden'); startGPS(); startOrientation();
+    if(screen.orientation?.lock) screen.orientation.lock('landscape').catch(()=>{});
+  } else { $('btnStart').textContent='Reintentar'; $('btnStart').disabled=false; }
+};
+
+// ── CÁMARA ───────────────────────────────────────────────────────────────────
+async function startCam(){
+  try{
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080},aspectRatio:{ideal:16/9}},audio:false
+    });
+    video.srcObject=stream; video.style.display='block';
+    $('vfWrap').querySelector('.cam-err')?.remove();
+    return true;
+  }catch(e){
+    let t='No se pudo acceder a la cámara',m=`(${e.name})`;
+    if(e.name==='NotAllowedError'){t='Permiso denegado';m='Toca 🔒 → Permisos → Cámara → Permitir → Recargar.';}
+    else if(e.name==='NotFoundError'){t='Sin cámara';m='No se detectó cámara en este dispositivo.';}
+    else if(e.name==='NotReadableError'){t='Cámara ocupada';m='Otra app usa la cámara. Ciérrala e intenta.';}
+    else if(e.name==='SecurityError'){t='Requiere HTTPS';m='Sube a Netlify o GitHub Pages.';}
+    const d=document.createElement('div'); d.className='cam-err';
+    d.innerHTML=`<div class="ei">🚫</div><div class="et">${t}</div><div class="em">${m}</div><button class="btn-retry" onclick="retryCam()">Reintentar</button>`;
+    $('vfWrap').appendChild(d); return false;
+  }
+}
+window.retryCam=async()=>{ $('vfWrap').querySelector('.cam-err')?.remove(); await startCam(); };
+btnFlip.onclick=()=>{ facing=facing==='environment'?'user':'environment'; startCam(); };
+
+// ── GPS ──────────────────────────────────────────────────────────────────────
+function startGPS(){
+  if(!navigator.geolocation){ setGPS('err','Sin GPS'); return; }
+  navigator.geolocation.watchPosition(pos=>{
+    coords=pos.coords; gpsTime=new Date(pos.timestamp);
+    const la=pos.coords.latitude.toFixed(6), lo=pos.coords.longitude.toFixed(6);
+    const alt=pos.coords.altitude!=null?pos.coords.altitude.toFixed(1)+' m':'N/A';
+    const acc=pos.coords.accuracy!=null?'\u00b1'+pos.coords.accuracy.toFixed(1)+' m':'N/A';
+    const ts=gpsTime.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    setGPS('on',`${la}, ${lo}`);
+    $('hudLat').textContent='Lat: '+la; $('hudLon').textContent='Lon: '+lo;
+    $('hudAlt').textContent='Alt: '+alt; $('hudAcc').textContent='Prec: '+acc;
+    $('hudTime').textContent=ts;
+    btnShutter.disabled=false;
+  },err=>{
+    const m={1:['err','GPS denegado'],2:['err','Sin señal'],3:['err','Timeout GPS']};
+    const[t,b]=m[err.code]||['err','Error GPS']; setGPS(t,b);
+  },{enableHighAccuracy:true,maximumAge:3000,timeout:15000});
+}
+function setGPS(t,tx){ gpsPill.className='gps-pill '+t; gpsLbl.textContent=tx; }
+
+// ── ORIENTACIÓN ──────────────────────────────────────────────────────────────
+function startOrientation(){
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    DeviceOrientationEvent.requestPermission().then(s=>{ if(s==='granted') window.addEventListener('deviceorientation',onOrient,true); }).catch(()=>{});
+  } else { window.addEventListener('deviceorientation',onOrient,true); }
+}
+
+function onOrient(e){
+  if(e.alpha==null) return;
+  azimuth=Math.round(e.alpha);
+  tilt=e.beta!=null?Math.round(e.beta*10)/10:null;
+
+  // Brújula: rosa gira inversamente al heading del dispositivo
+  if(compassRose){
+    compassRose.style.transform=`rotate(${-azimuth}deg)`;
+    compassRose.style.transformOrigin='36px 36px';
+  }
+
+  const dir=aziDir(azimuth);
+  $('hudAzi').textContent='Az: '+azimuth+'\u00b0 '+dir;
+
+  if(tilt!=null){
+    $('hudTilt').textContent='Cab: '+(tilt>0?'+':'')+tilt+'\u00b0';
+    // Pitch arc
+    const pct=Math.min(100,Math.abs(tilt)/90*100);
+    pitchFill.style.height=pct+'%';
+    pitchFill.style.bottom=tilt>=0?'50%':'calc(50% - '+pct+'%)';
+    pitchFill.style.background=tilt>=0?'var(--accent2)':'var(--accent)';
+    pitchVal.textContent=(tilt>0?'+':'')+tilt+'\u00b0';
+    // Horizon line offset (beta=0 → horizontal center)
+    const wrap=$('vfWrap');
+    const wrapH=wrap.offsetHeight||200;
+    const offset=Math.round((tilt/45)*(wrapH*0.25));
+    horizonLine.style.top=(-offset)+'px';
+    horizonAngle.textContent=(tilt>0?'+':'')+tilt+'\u00b0';
+  }
+}
+function aziDir(a){ return ['N','NE','E','SE','S','SO','O','NO'][Math.round(a/45)%8]; }
+
+// ── STAMP TOGGLE ─────────────────────────────────────────────────────────────
+stampToggle.onclick=()=>{ stampOn=!stampOn; stampToggle.classList.toggle('on',stampOn); };
+noteInput.parentElement; $('noteClear').onclick=()=>noteInput.value='';
+
+// ── CAPTURA ──────────────────────────────────────────────────────────────────
+btnShutter.onclick=()=>{
+  if(!coords){ showT('⚠ Esperando GPS…'); return; }
+  $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+
+  // Canvas siempre landscape
+  const rW=video.videoWidth||1280, rH=video.videoHeight||720;
+  const rot=rH>rW;
+  const fw=rot?rH:rW, fh=rot?rW:rH;
+  canvas.width=fw; canvas.height=fh;
+  ctx.save();
+  if(rot){ ctx.translate(fw/2,fh/2); ctx.rotate(-Math.PI/2); ctx.drawImage(video,-fh/2,-fw/2,fh,fw); }
+  else { ctx.drawImage(video,0,0,fw,fh); }
+  ctx.restore();
+
+  // Datos
+  const la=coords.latitude.toFixed(6), lo=coords.longitude.toFixed(6);
+  const alt=coords.altitude!=null?coords.altitude.toFixed(1)+' m':'N/A';
+  const acc=coords.accuracy!=null?'\u00b1'+coords.accuracy.toFixed(1)+' m':'N/A';
+  const azi=azimuth!=null?azimuth+'\u00b0 '+aziDir(azimuth):'N/A';
+  const cab=tilt!=null?(tilt>0?'+':'')+tilt+'\u00b0':'N/A';
+  const tgps=gpsTime?gpsTime.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'N/A';
+  const nota=noteInput.value.trim();
+  const now=new Date();
+  const ds=now.toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
+  const ts=now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+  if(stampOn){
+    // Brújula en la foto
+    drawCompassOnCanvas(ctx, fw*0.055, fh*0.12, Math.min(fw,fh)*0.05, azimuth, tilt, fw);
+
+    // Horizon line on photo
+    if(tilt!=null){
+      const hy=fh/2 - (tilt/45)*(fh*0.22);
+      ctx.save();
+      ctx.globalAlpha=0.55;
+      ctx.strokeStyle='rgba(88,166,255,0.8)';
+      ctx.lineWidth=Math.max(1,fw*0.001);
+      ctx.setLineDash([fw*0.015,fw*0.008]);
+      ctx.beginPath(); ctx.moveTo(fw*0.1,hy); ctx.lineTo(fw*0.9,hy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Data stamp — bottom left, compacto
+    const fs=Math.max(10,fw*0.014), lh=fs*1.48, pad=Math.round(fw*0.009);
+    const lines=[
+      {c:'#f0b429', t:'Lat: '+la+'\u00b0  Lon: '+lo+'\u00b0'},
+      {c:'#f0b429', t:'Alt: '+alt+'  Prec: '+acc},
+      {c:'#58a6ff', t:'Acimut: '+azi+'  Cabeceo: '+cab},
+      {c:'#58a6ff', t:'T-GPS: '+tgps},
+      {c:'#484f58', t:ds+' '+ts+' \u2014 FieldCam PRO'},
+    ];
+    if(nota) lines.push({c:'#e6edf3',t:'Nota: '+nota});
+
+    ctx.font=fs+'px monospace';
+    const tw=Math.max(...lines.map(l=>ctx.measureText(l.t).width));
+    const bw=tw+pad*3, bh2=lh*lines.length+pad*1.5, bx=pad, by=fh-bh2-pad;
+    ctx.fillStyle='rgba(13,17,23,0.72)';
+    rrect(ctx,bx,by,bw,bh2,4); ctx.fill();
+    lines.forEach((l,i)=>{ ctx.font=fs+'px monospace'; ctx.fillStyle=l.c; ctx.fillText(l.t,bx+pad*1.5,by+pad+lh*(i+0.82)); });
+
+    // "Powered by FieldCam" watermark — bottom right
+    const wmFs=Math.max(8,fw*0.01);
+    ctx.font=wmFs+'px monospace'; ctx.fillStyle='rgba(120,130,140,0.6)';
+    ctx.textAlign='right'; ctx.fillText('Powered by FieldCam PRO',fw-pad,fh-pad); ctx.textAlign='left';
+  }
+
+  const url=canvas.toDataURL('image/jpeg',.92);
+  photos.unshift({url,la,lo,alt,acc,azi,cab,tgps,ds,ts,nota});
+  noteInput.value='';
+  renderGallery();
+
+  // Auto guardar
+  const fname=`FieldCam_${la}_${lo}_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}${String(now.getSeconds()).padStart(2,'0')}.jpg`;
+  dataURLtoBlob(url).then(blob=>{
+    const file=new File([blob],fname,{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:'FieldCam PRO'})
+        .then(()=>showT('\u2705 Compartida / guardada'))
+        .catch(err=>{ if(err.name!=='AbortError') autoDL(url,fname); });
+    } else { autoDL(url,fname); }
+  });
+  showT('\u{1f4f7} Capturando…');
+};
+
+function drawCompassOnCanvas(ctx,cx,cy,r,azi,pitch,fw){
+  ctx.save();
+  // Fondo
+  ctx.beginPath(); ctx.arc(cx,cy,r+3,0,Math.PI*2);
+  ctx.fillStyle='rgba(13,17,23,0.72)'; ctx.fill();
+  // Anillo
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.strokeStyle='rgba(240,180,41,0.55)'; ctx.lineWidth=1; ctx.stroke();
+  // Cardinales
+  const cFs=Math.max(6,r*0.38)+'px Rajdhani,sans-serif';
+  ctx.font=cFs; ctx.textAlign='center'; ctx.textBaseline='middle';
+  [['N',0,'#f85149'],['S',180,'rgba(240,180,41,.5)'],['E',90,'rgba(240,180,41,.5)'],['O',270,'rgba(240,180,41,.5)']].forEach(([l,a,c])=>{
+    const rad=(a+(azi!=null?-azi:0)-90)*Math.PI/180;
+    ctx.fillStyle=c;
+    ctx.fillText(l, cx+Math.cos(rad)*(r*0.68), cy+Math.sin(rad)*(r*0.68));
+  });
+  // Aguja
+  const aRad=azi!=null?(azi-90)*Math.PI/180:-Math.PI/2;
+  const nL=r*0.7, nW=r*0.13;
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(aRad);
+  ctx.beginPath(); ctx.moveTo(nL,0); ctx.lineTo(-nW,-nW*.6); ctx.lineTo(-nL*.35,0); ctx.lineTo(-nW,nW*.6); ctx.closePath();
+  ctx.fillStyle='#f85149'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-nL*.35,0); ctx.lineTo(-nW,-nW*.6); ctx.lineTo(-nL*.72,0); ctx.lineTo(-nW,nW*.6); ctx.closePath();
+  ctx.fillStyle='rgba(240,180,41,.65)'; ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(cx,cy,r*.1,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
+  ctx.restore();
+}
+
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();}
+function autoDL(url,fname){const a=document.createElement('a');a.href=url;a.download=fname;a.click();showT('\u2b07 Guardada en Descargas');}
+function dataURLtoBlob(d){return fetch(d).then(r=>r.blob());}
+
+// ── GALERÍA ──────────────────────────────────────────────────────────────────
+function renderGallery(){
+  if(!photos.length){ stripEmpty.style.display='flex'; return; }
+  stripEmpty.style.display='none';
+  // Rebuild strip
+  const existing=[...galleryStrip.querySelectorAll('.thumb')];
+  existing.forEach(e=>e.remove());
+  photos.forEach((p,i)=>{
+    const div=document.createElement('div'); div.className='thumb'; div.dataset.idx=i;
+    div.innerHTML=`<img src="${p.url}" loading="lazy"><div class="thumb-badge">${p.la}<br>${p.lo}</div>`;
+    galleryStrip.insertBefore(div,stripEmpty);
+  });
+}
+galleryStrip.addEventListener('click',e=>{
+  const t=e.target.closest('.thumb');
+  if(t) openModal(parseInt(t.dataset.idx));
+});
+
+// ── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(i){
+  if(i<0||i>=photos.length)return;
+  const p=photos[i]; selPhoto=p; selIdx=i;
+  $('mImg').src=p.url;
+  $('dLat').textContent=p.la+'\u00b0'; $('dLon').textContent=p.lo+'\u00b0';
+  $('dAlt').textContent=p.alt; $('dAcc').textContent=p.acc;
+  $('dAzi').textContent=p.azi; $('dCab').textContent=p.cab;
+  $('dTgps').textContent=p.tgps; $('dDate').textContent=p.ds+' '+p.ts;
+  $('dNota').textContent=p.nota||'—';
+  modal.style.display='flex'; modal.classList.add('open');
+}
+function closeModal(){ modal.classList.remove('open'); modal.style.display='none'; selPhoto=null; selIdx=-1; }
+$('btnMClose').onclick=closeModal;
+modal.addEventListener('click',e=>{ if(e.target===modal) closeModal(); });
+$('btnMSave').onclick=()=>{
+  if(!selPhoto)return;
+  const a=document.createElement('a'); a.href=selPhoto.url;
+  a.download='FieldCam_'+selPhoto.la+'_'+selPhoto.lo+'.jpg'; a.click(); showT('\u2b07 Guardando…');
+};
+$('btnMShare').onclick=()=>{
+  if(!selPhoto)return;
+  dataURLtoBlob(selPhoto.url).then(blob=>{
+    const f=new File([blob],'FieldCam.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],title:'FieldCam PRO'}).then(()=>showT('\u2705 Compartida')).catch(()=>{});
+    else showT('\u26a0 Compartir no disponible');
+  });
+};
+$('btnMDel').onclick=()=>{
+  if(selIdx<0)return;
+  if(confirm('\u00bfBorrar esta foto?')){ photos.splice(selIdx,1); renderGallery(); closeModal(); showT('Foto borrada'); }
+};
+
+// ── CERRAR APP ───────────────────────────────────────────────────────────────
+$('btnCloseApp').onclick=()=>{
+  if(confirm('\u00bfCerrar FieldCam?')){
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    if(window.history.length>1) window.history.back(); else window.close();
+    document.body.innerHTML=`<div style="background:#0d1117;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:sans-serif;color:#e6edf3;text-align:center;padding:32px">
+      <div style="font-size:2.5rem">📷</div>
+      <div style="font-size:1.3rem;font-weight:700;color:#f0b429;letter-spacing:3px">FIELDCAM PRO</div>
+      <div style="font-size:.8rem;color:#7d8590">App cerrada. Puedes cerrar esta pestaña.</div>
+    </div>`;
+  }
+};
+
+// ── TOAST ────────────────────────────────────────────────────────────────────
+function showT(m){ toast.textContent=m; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),2600); }
+
+// Orientation lock on load
+window.addEventListener('load',()=>{ if(screen.orientation?.lock) screen.orientation.lock('landscape').catch(()=>{}); });
+</script>
+</body>
+</html>

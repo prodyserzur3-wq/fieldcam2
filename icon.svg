@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="36" fill="#0d1117"/>
+  <circle cx="96" cy="90" r="58" fill="none" stroke="#f0b429" stroke-width="2" opacity=".4"/>
+  <circle cx="96" cy="90" r="50" fill="rgba(240,180,41,0.06)" stroke="#f0b429" stroke-width="1.5"/>
+  <text x="96" y="52" text-anchor="middle" fill="#f85149" font-size="16" font-family="sans-serif" font-weight="bold">N</text>
+  <text x="96" y="136" text-anchor="middle" fill="rgba(240,180,41,.5)" font-size="13" font-family="sans-serif">S</text>
+  <text x="140" y="95" text-anchor="middle" fill="rgba(240,180,41,.5)" font-size="13" font-family="sans-serif">E</text>
+  <text x="52" y="95" text-anchor="middle" fill="rgba(240,180,41,.5)" font-size="13" font-family="sans-serif">O</text>
+  <polygon points="96,58 91,90 96,95 101,90" fill="#f85149"/>
+  <polygon points="96,122 91,90 96,95 101,90" fill="rgba(240,180,41,.65)"/>
+  <circle cx="96" cy="90" r="6" fill="#e6edf3"/>
+  <circle cx="96" cy="90" r="2.5" fill="#0d1117"/>
+  <text x="96" y="178" text-anchor="middle" fill="#484f58" font-size="11" font-family="monospace">FIELDCAM PRO</text>
+</svg>
